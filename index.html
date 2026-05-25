@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reflex Test — How fast are your reflexes?</title>
+  <meta name="description" content="Test and improve your reaction time with 4 game modes. Free reflex trainer online.">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#1D9E75">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f0; color: #1C2833; min-height: 100vh; }
+    header { background: #fff; border-bottom: 1px solid #e5e5e0; padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+    header h1 { font-size: 18px; font-weight: 600; color: #1D9E75; }
+    header p { font-size: 13px; color: #888; }
+    .main { max-width: 680px; margin: 0 auto; padding: 1.5rem 1rem; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+    .stat { background: #fff; border-radius: 10px; padding: 0.75rem 1rem; text-align: center; border: 1px solid #eee; }
+    .stat-label { font-size: 11px; color: #999; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-value { font-size: 22px; font-weight: 600; color: #1C2833; }
+    .stat-value.green { color: #1D9E75; }
+    .game-area { width: 100%; height: 320px; background: #fff; border-radius: 14px; border: 1px solid #eee; position: relative; overflow: hidden; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .message { text-align: center; pointer-events: none; }
+    .message h2 { font-size: 20px; font-weight: 600; color: #1C2833; margin-bottom: 8px; }
+    .message p { font-size: 14px; color: #888; }
+    .target { position: absolute; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; transition: transform 0.1s; user-select: none; }
+    .target:hover { transform: scale(1.1); }
+    .controls { display: flex; gap: 10px; margin-top: 1rem; align-items: center; flex-wrap: wrap; }
+    select { font-size: 13px; padding: 8px 12px; border-radius: 8px; border: 1px solid #ddd; background: #fff; color: #1C2833; }
+    .btn { padding: 8px 20px; border-radius: 8px; border: 1px solid #ddd; background: #fff; color: #1C2833; font-size: 14px; cursor: pointer; font-weight: 500; }
+    .btn:hover { background: #f5f5f0; }
+    .btn.primary { background: #1D9E75; color: #fff; border-color: transparent; }
+    .btn.primary:hover { background: #0F6E56; }
+    .result-flash { position: absolute; top: 12px; right: 12px; font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+    .result-flash.show { opacity: 1; }
+    .result-flash.good { background: #E1F5EE; color: #0F6E56; }
+    .result-flash.bad { background: #FAECE7; color: #993C1D; }
+    .history { margin-top: 1.5rem; }
+    .history h3 { font-size: 13px; font-weight: 500; color: #999; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .history-list { display: flex; gap: 6px; flex-wrap: wrap; }
+    .history-pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #f5f5f0; color: #666; border: 1px solid #eee; }
+    .history-pill.best { background: #E1F5EE; color: #0F6E56; border-color: #5DCAA5; }
+    .rating { margin-top: 1.5rem; background: #fff; border-radius: 10px; padding: 1rem; border: 1px solid #eee; font-size: 14px; color: #555; text-align: center; }
+    .rating strong { color: #1C2833; }
+    @media (max-width: 480px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Reflex Test</h1>
+    <p>How fast are your reflexes?</p>
+  </div>
+</header>
+
+<div class="main">
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Last</div><div class="stat-value" id="last">—</div></div>
+    <div class="stat"><div class="stat-label">Best</div><div class="stat-value green" id="best">—</div></div>
+    <div class="stat"><div class="stat-label">Average</div><div class="stat-value" id="avg">—</div></div>
+    <div class="stat"><div class="stat-label">Score</div><div class="stat-value" id="score">0</div></div>
+  </div>
+
+  <div class="game-area" id="gameArea">
+    <div class="message" id="message">
+      <h2>Reflex Test</h2>
+      <p>Select a mode and click Start</p>
+    </div>
+    <div class="result-flash" id="flash"></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="startBtn" onclick="startGame()">Start</button>
+    <button class="btn" onclick="resetGame()">Reset</button>
+    <select id="mode" onchange="changeMode()">
+      <option value="single">Single target</option>
+      <option value="multi">Multi target</option>
+      <option value="shrink">Shrinking targets</option>
+      <option value="moving">Moving targets</option>
+    </select>
+  </div>
+
+  <div class="history">
+    <h3>Recent reactions</h3>
+    <div class="history-list" id="historyList"><span style="font-size:13px;color:#999">No data yet</span></div>
+  </div>
+
+  <div class="rating" id="rating" style="display:none"></div>
+</div>
+
+<script>
+let state = 'idle';
+let targetAppearTime = 0;
+let times = [];
+let score = 0;
+let activeTargets = [];
+let mode = 'single';
+let bestTime = Infinity;
+let timeLeft = 30;
+let timerInterval = null;
+
+const COLORS = [
+  {bg:'#5DCAA5',text:'#085041'},
+  {bg:'#378ADD',text:'#042C53'},
+  {bg:'#7F77DD',text:'#26215C'},
+  {bg:'#D85A30',text:'#4A1B0C'},
+  {bg:'#EF9F27',text:'#412402'},
+];
+
+const gameArea = document.getElementById('gameArea');
+const message = document.getElementById('message');
+const flash = document.getElementById('flash');
+
+function changeMode() { mode = document.getElementById('mode').value; }
+
+function startGame() {
+  if (state === 'playing') return;
+  state = 'playing';
+  timeLeft = 30;
+  document.getElementById('startBtn').textContent = timeLeft + 's';
+  document.getElementById('rating').style.display = 'none';
+  message.style.display = 'none';
+  spawnTarget();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    document.getElementById('startBtn').textContent = timeLeft + 's';
+    if (timeLeft <= 0) endGame();
+  }, 1000);
+}
+
+function endGame() {
+  state = 'idle';
+  clearInterval(timerInterval);
+  activeTargets.forEach(t => { if(t._shrink) clearInterval(t._shrink); if(t._move) clearInterval(t._move); t.remove(); });
+  activeTargets = [];
+  const avg = times.length ? Math.round(times.reduce((a,b)=>a+b,0)/times.length) : 0;
+  message.style.display = 'flex';
+  message.innerHTML = `<div><h2>Time's up!</h2><p>Score: ${score} hits &nbsp;·&nbsp; Avg: ${avg ? avg+'ms' : '—'}</p></div>`;
+  document.getElementById('startBtn').textContent = 'Play again';
+  if (avg) showRating(avg);
+}
+
+function showRating(avg) {
+  const r = document.getElementById('rating');
+  let label, emoji;
+  if (avg < 200) { label = 'Elite reflexes'; emoji = '🔥'; }
+  else if (avg < 250) { label = 'Pro gamer'; emoji = '⚡'; }
+  else if (avg < 300) { label = 'Above average'; emoji = '✅'; }
+  else if (avg < 400) { label = 'Average'; emoji = '👍'; }
+  else { label = 'Keep practicing!'; emoji = '💪'; }
+  r.style.display = 'block';
+  r.innerHTML = `<strong>${emoji} ${label}</strong> — Your average reaction time was <strong>${avg}ms</strong>. Average human reaction time is 250ms.`;
+}
+
+function resetGame() {
+  state = 'idle';
+  clearInterval(timerInterval);
+  activeTargets.forEach(t => { if(t._shrink) clearInterval(t._shrink); if(t._move) clearInterval(t._move); t.remove(); });
+  activeTargets = [];
+  times = []; score = 0; bestTime = Infinity; timeLeft = 30;
+  message.style.display = 'flex';
+  message.innerHTML = '<div><h2>Reflex Test</h2><p>Select a mode and click Start</p></div>';
+  document.getElementById('startBtn').textContent = 'Start';
+  ['last','best','avg'].forEach(id => document.getElementById(id).textContent = '—');
+  document.getElementById('score').textContent = '0';
+  document.getElementById('historyList').innerHTML = '<span style="font-size:13px;color:#999">No data yet</span>';
+  document.getElementById('rating').style.display = 'none';
+}
+
+function spawnTarget() {
+  if (state !== 'playing') return;
+  const count = mode === 'multi' ? Math.floor(Math.random()*3)+2 : 1;
+  const size = mode === 'shrink' ? 80 : 60;
+  for (let i = 0; i < count; i++) setTimeout(() => { if (state === 'playing') createTarget(size); }, i * 120);
+}
+
+function createTarget(size) {
+  const w = gameArea.offsetWidth - size - 20;
+  const h = gameArea.offsetHeight - size - 20;
+  const x = Math.random() * w + 10;
+  const y = Math.random() * h + 10;
+  const color = COLORS[Math.floor(Math.random()*COLORS.length)];
+  const t = document.createElement('div');
+  t.className = 'target';
+  t.style.cssText = `width:${size}px;height:${size}px;left:${x}px;top:${y}px;background:${color.bg};color:${color.text};`;
+  t.textContent = 'tap';
+  targetAppearTime = Date.now();
+
+  if (mode === 'shrink') {
+    let s = size;
+    t._shrink = setInterval(() => {
+      s -= 0.8;
+      if (s <= 10 || !t.parentNode) { clearInterval(t._shrink); if(t.parentNode) { t.remove(); activeTargets = activeTargets.filter(x=>x!==t); if(state==='playing') spawnTarget(); } return; }
+      t.style.width = s+'px'; t.style.height = s+'px';
+    }, 50);
+  }
+
+  if (mode === 'moving') {
+    let vx = (Math.random()-0.5)*4, vy = (Math.random()-0.5)*4;
+    t._move = setInterval(() => {
+      if (!t.parentNode) { clearInterval(t._move); return; }
+      let nx = parseFloat(t.style.left)+vx, ny = parseFloat(t.style.top)+vy;
+      const mx = gameArea.offsetWidth-size, my = gameArea.offsetHeight-size;
+      if (nx<0||nx>mx) vx*=-1; if (ny<0||ny>my) vy*=-1;
+      t.style.left = Math.max(0,Math.min(mx,nx))+'px'; t.style.top = Math.max(0,Math.min(my,ny))+'px';
+    }, 16);
+  }
+
+  t.addEventListener('click', e => {
+    e.stopPropagation();
+    if (state !== 'playing') return;
+    const rt = Date.now() - targetAppearTime;
+    if (t._shrink) clearInterval(t._shrink);
+    if (t._move) clearInterval(t._move);
+    t.remove();
+    activeTargets = activeTargets.filter(x => x !== t);
+    recordTime(rt);
+    if (activeTargets.length === 0) spawnTarget();
+  });
+
+  gameArea.appendChild(t);
+  activeTargets.push(t);
+  targetAppearTime = Date.now();
+}
+
+function recordTime(rt) {
+  times.push(rt);
+  score++;
+  if (rt < bestTime) bestTime = rt;
+  document.getElementById('last').textContent = rt+'ms';
+  document.getElementById('best').textContent = bestTime+'ms';
+  document.getElementById('avg').textContent = Math.round(times.reduce((a,b)=>a+b,0)/times.length)+'ms';
+  document.getElementById('score').textContent = score;
+  flash.textContent = rt < 250 ? 'Excellent! '+rt+'ms' : rt < 400 ? 'Good! '+rt+'ms' : rt+'ms';
+  flash.className = 'result-flash show '+(rt < 400 ? 'good' : 'bad');
+  setTimeout(() => flash.classList.remove('show'), 800);
+  updateHistory(rt);
+}
+
+function updateHistory(rt) {
+  const list = document.getElementById('historyList');
+  if (list.querySelector('span')) list.innerHTML = '';
+  const pill = document.createElement('div');
+  pill.className = 'history-pill'+(rt === bestTime ? ' best' : '');
+  pill.textContent = rt+'ms';
+  list.insertBefore(pill, list.firstChild);
+  if (list.children.length > 12) list.removeChild(list.lastChild);
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js');
+}
+</script>
+</body>
+</html>
